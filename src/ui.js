@@ -1,4 +1,4 @@
-import { store, norm01, CONTINUOUS_PARAMS, FADER_PARAM, TOGGLE_PARAMS } from './state.js';
+import { store, norm01 } from './state.js';
 import {
   initMidi, subscribeMidi, listInputs, listOutputs, selectInput, selectOutput,
   startLearn, cancelLearn, midi, sendAllToggleFeedback, sendAllEncoderFeedback, setBindingMode,
@@ -148,24 +148,61 @@ function groupRows(container, items, builder) {
   }
 }
 
+let panelSubscribed = false;
+
+// Rebuildable: called once at startup and again every time the active scene
+// changes, since each scene has its own param/toggle definitions (same
+// A1-A8/B1-B8/FADER/TA1-16/TB1-16 ids, different meaning).
 export function buildPanel() {
   const faderRow = document.getElementById('fader-row');
-  faderRow.appendChild(buildEncoderRow(FADER_PARAM));
+  const rowsAEnc = document.getElementById('rows-A-enc');
+  const rowsATog = document.getElementById('rows-A-tog');
+  const rowsBEnc = document.getElementById('rows-B-enc');
+  const rowsBTog = document.getElementById('rows-B-tog');
 
-  groupRows(document.getElementById('rows-A-enc'), CONTINUOUS_PARAMS.filter(p => p.layer === 'A'), buildEncoderRow);
-  groupRows(document.getElementById('rows-A-tog'), TOGGLE_PARAMS.filter(t => t.layer === 'A'), buildToggleRow);
-  groupRows(document.getElementById('rows-B-enc'), CONTINUOUS_PARAMS.filter(p => p.layer === 'B'), buildEncoderRow);
-  groupRows(document.getElementById('rows-B-tog'), TOGGLE_PARAMS.filter(t => t.layer === 'B'), buildToggleRow);
+  faderRow.innerHTML = '';
+  rowsAEnc.innerHTML = '';
+  rowsATog.innerHTML = '';
+  rowsBEnc.innerHTML = '';
+  rowsBTog.innerHTML = '';
+  rowRegistry.clear();
 
+  faderRow.appendChild(buildEncoderRow(store.faderParam()));
+  groupRows(rowsAEnc, store.continuousParams().filter(p => p.layer === 'A'), buildEncoderRow);
+  groupRows(rowsATog, store.toggleParams().filter(t => t.layer === 'A'), buildToggleRow);
+  groupRows(rowsBEnc, store.continuousParams().filter(p => p.layer === 'B'), buildEncoderRow);
+  groupRows(rowsBTog, store.toggleParams().filter(t => t.layer === 'B'), buildToggleRow);
+
+  if (!panelSubscribed) {
+    panelSubscribed = true;
+    store.subscribe((evt) => {
+      if (evt.type === 'value' || evt.type === 'toggle') {
+        rowRegistry.get(evt.id)?.refresh();
+        rowRegistry.get(evt.id)?.flash();
+      } else if (evt.type === 'momentary') {
+        rowRegistry.get(evt.id)?.flash();
+      } else if (evt.type === 'mapping' || evt.type === 'mapping-bulk') {
+        for (const r of rowRegistry.values()) r.refresh();
+      } else if (evt.type === 'scene') {
+        buildPanel();
+      }
+    });
+  }
+}
+
+// Small <select> (markup lives in index.html's #topbar) for switching
+// between registered scenes (see src/scenes/index.js).
+export function buildSceneSwitcher() {
+  const sel = document.getElementById('scene-select');
+  if (!sel) return;
+  const render = () => {
+    sel.innerHTML = store.listScenes().map(s => `<option value="${s.id}">${escapeHtml(s.name)}</option>`).join('');
+    sel.value = store.sceneId;
+  };
+  render();
+  sel.onchange = () => store.setScene(sel.value);
   store.subscribe((evt) => {
-    if (evt.type === 'value' || evt.type === 'toggle') {
-      rowRegistry.get(evt.id)?.refresh();
-      rowRegistry.get(evt.id)?.flash();
-    } else if (evt.type === 'momentary') {
-      rowRegistry.get(evt.id)?.flash();
-    } else if (evt.type === 'mapping' || evt.type === 'mapping-bulk') {
-      for (const r of rowRegistry.values()) r.refresh();
-    }
+    if (evt.type === 'scene') render();
   });
 }
 
@@ -270,12 +307,17 @@ export function buildMidiLog() {
 const expandedPlaylistIds = new Set();
 const DEFAULT_STEP_SECONDS_FALLBACK = 8;
 
+function sceneNameFor(sceneId) {
+  const id = sceneId || 'sacred-geometry';
+  return store.listScenes().find(s => s.id === id)?.name || id;
+}
+
 function buildPresetRow(preset) {
   const row = document.createElement('div');
   row.className = 'row preset-row';
   row.innerHTML = `
     <div class="row-head">
-      <span class="row-name">${escapeHtml(preset.name)}</span>
+      <span class="row-name">${escapeHtml(preset.name)} <span class="muted">(${escapeHtml(sceneNameFor(preset.snapshot?.sceneId))})</span></span>
       <button class="mini-btn load-btn">Load</button>
       <button class="mini-btn update-btn" title="Overwrite with current look">Update</button>
       <button class="mini-btn rename-btn" title="Rename">Rename</button>

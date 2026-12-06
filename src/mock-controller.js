@@ -59,7 +59,7 @@ export function mountMockController(root) {
   root.appendChild(buildLayerSwitch());
 
   store.subscribe((evt) => {
-    if (evt.type === 'value' || evt.type === 'toggle') refreshAll();
+    if (evt.type === 'value' || evt.type === 'toggle' || evt.type === 'scene') refreshAll();
   });
 
   // Follow the hardware's inferred current layer (see midi.js:
@@ -114,6 +114,7 @@ function refreshFader() {
   const p = store.paramById('FADER');
   const t = norm01(p, store.values['FADER']);
   faderEls.handle.style.bottom = `${Math.max(0, Math.min(1, t)) * 100}%`;
+  faderEls.label.textContent = p.name;
 }
 
 function refreshLayerSwitch() {

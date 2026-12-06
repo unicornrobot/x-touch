@@ -1,6 +1,6 @@
 import { store } from './state.js';
 import { initGeometry, resizeGeometry, renderFrame, resetTrails } from './geometry.js';
-import { buildSettingsTab, buildPanel, buildMidiLog, buildPresetsTab, setupTabs, setupKeyboardShortcuts } from './ui.js';
+import { buildSettingsTab, buildPanel, buildMidiLog, buildPresetsTab, buildSceneSwitcher, setupTabs, setupKeyboardShortcuts } from './ui.js';
 import { sendEncoderFeedback, sendToggleFeedback } from './midi.js';
 
 const canvas = document.getElementById('viz');
@@ -24,6 +24,7 @@ resize();
 resetTrails(ctx, window.innerWidth, window.innerHeight);
 
 buildSettingsTab();
+buildSceneSwitcher();
 buildPanel();
 buildMidiLog();
 buildPresetsTab();
@@ -31,7 +32,9 @@ setupTabs();
 setupKeyboardShortcuts();
 
 store.subscribe((evt) => {
-  if (evt.type === 'momentary' && evt.id === 'TA16') {
+  if (evt.type === 'momentary') {
+    store.scene.onMomentary?.(evt.id, { mainCtx: ctx, w: window.innerWidth, h: window.innerHeight });
+  } else if (evt.type === 'scene') {
     resetTrails(ctx, window.innerWidth, window.innerHeight);
   }
   // Single source of truth for hardware LED feedback: fires no matter what
@@ -43,7 +46,6 @@ store.subscribe((evt) => {
 });
 
 const hud = document.getElementById('hud');
-const PALETTE_NAMES = { TB1: 'Sacred Gold', TB2: 'Cosmic Violet', TB3: 'Ocean', TB4: 'Fire', TB5: 'Mono', TB6: 'Rainbow', TB7: 'Neon', TB8: 'Pastel' };
 
 let last = performance.now();
 let fps = 60;
@@ -55,7 +57,7 @@ function frame(now) {
 
   renderFrame(ctx, window.innerWidth, window.innerHeight, now / 1000, dt);
 
-  hud.textContent = `${PALETTE_NAMES[store.activePalette()]} · ${fps.toFixed(0)} fps`;
+  hud.textContent = `${store.scene.name} · ${store.scene.statusLabel(store)} · ${fps.toFixed(0)} fps`;
 
   requestAnimationFrame(frame);
 }

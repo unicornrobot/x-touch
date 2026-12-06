@@ -1,102 +1,40 @@
-// Central parameter definitions + runtime state + mapping persistence.
-// Control IDs encode hardware layer (A/B) so Layer-A and Layer-B bindings
-// are independent and BOTH stay live at once (see README for why).
-
-export const CONTINUOUS_PARAMS = [
-  // Layer A encoders -> Form / Structure
-  { id: 'A1', layer: 'A', kind: 'encoder', name: 'Rotation Speed', min: -1, max: 1, default: 0.15, group: 'Form' },
-  { id: 'A2', layer: 'A', kind: 'encoder', name: 'Symmetry (Petals)', min: 3, max: 24, step: 1, default: 8, group: 'Form' },
-  { id: 'A3', layer: 'A', kind: 'encoder', name: 'Ring Count', min: 1, max: 12, step: 1, default: 5, group: 'Form' },
-  { id: 'A4', layer: 'A', kind: 'encoder', name: 'Scale', min: 0.3, max: 1.6, default: 0.9, group: 'Form' },
-  { id: 'A5', layer: 'A', kind: 'encoder', name: 'Line Width', min: 0.5, max: 6, default: 1.4, group: 'Form' },
-  { id: 'A6', layer: 'A', kind: 'encoder', name: 'Recursion Depth', min: 0, max: 4, step: 1, default: 1, group: 'Form' },
-  { id: 'A7', layer: 'A', kind: 'encoder', name: 'Distortion', min: 0, max: 1, default: 0, group: 'Form' },
-  { id: 'A8', layer: 'A', kind: 'encoder', name: 'Pulse Speed', min: 0, max: 2, default: 0.6, group: 'Form' },
-  // Layer B encoders -> Color / Energy
-  { id: 'B1', layer: 'B', kind: 'encoder', name: 'Hue', min: 0, max: 360, default: 42, group: 'Color' },
-  { id: 'B2', layer: 'B', kind: 'encoder', name: 'Hue Spread', min: 0, max: 180, default: 40, group: 'Color' },
-  { id: 'B3', layer: 'B', kind: 'encoder', name: 'Saturation', min: 0, max: 100, default: 80, group: 'Color' },
-  { id: 'B4', layer: 'B', kind: 'encoder', name: 'Brightness', min: 10, max: 100, default: 58, group: 'Color' },
-  { id: 'B5', layer: 'B', kind: 'encoder', name: 'Glow', min: 0, max: 40, default: 10, group: 'Color' },
-  { id: 'B6', layer: 'B', kind: 'encoder', name: 'Trails', min: 0, max: 0.97, default: 0.1, group: 'Color' },
-  { id: 'B7', layer: 'B', kind: 'encoder', name: 'Fill Opacity', min: 0, max: 1, default: 0.12, group: 'Color' },
-  { id: 'B8', layer: 'B', kind: 'encoder', name: 'Vignette', min: 0, max: 1, default: 0.5, group: 'Color' },
-];
-
-export const FADER_PARAM = { id: 'FADER', layer: null, kind: 'fader', name: 'Master Zoom', min: 0.4, max: 2.5, default: 1 };
-
-export const TOGGLE_PARAMS = [
-  // Layer A buttons -> which structure layers are drawn / structural FX
-  { id: 'TA1', layer: 'A', name: 'Flower of Life', group: 'Layers', default: true },
-  { id: 'TA2', layer: 'A', name: 'Seed of Life', group: 'Layers', default: false },
-  { id: 'TA3', layer: 'A', name: "Metatron's Cube", group: 'Layers', default: false },
-  { id: 'TA4', layer: 'A', name: 'Yantra Triangles', group: 'Layers', default: false },
-  { id: 'TA5', layer: 'A', name: 'Vesica Piscis Ring', group: 'Layers', default: false },
-  { id: 'TA6', layer: 'A', name: 'Outer Polygon / Star', group: 'Layers', default: true },
-  { id: 'TA7', layer: 'A', name: 'Golden Spiral', group: 'Layers', default: false },
-  { id: 'TA8', layer: 'A', name: 'Particle Field', group: 'Layers', default: false },
-  { id: 'TA9', layer: 'A', name: 'Kaleidoscope Mirror', group: 'FX', default: false },
-  { id: 'TA10', layer: 'A', name: 'Symmetry Doubling', group: 'FX', default: false },
-  { id: 'TA11', layer: 'A', name: 'Invert Colors', group: 'FX', default: false },
-  { id: 'TA12', layer: 'A', name: 'Freeze Animation', group: 'FX', default: false },
-  { id: 'TA13', layer: 'A', name: 'Reverse Rotation', group: 'FX', default: false },
-  { id: 'TA14', layer: 'A', name: 'Background Grid', group: 'FX', default: false },
-  { id: 'TA15', layer: 'A', name: 'Strobe', group: 'FX', default: false },
-  { id: 'TA16', layer: 'A', name: 'Reset / Clear Trails', group: 'Action', momentary: true },
-  // Layer B buttons -> 1-8 palette select (radio), 9-16 color/post FX
-  { id: 'TB1', layer: 'B', name: 'Sacred Gold', group: 'Palette', radio: 'palette', default: true },
-  { id: 'TB2', layer: 'B', name: 'Cosmic Violet', group: 'Palette', radio: 'palette' },
-  { id: 'TB3', layer: 'B', name: 'Ocean', group: 'Palette', radio: 'palette' },
-  { id: 'TB4', layer: 'B', name: 'Fire', group: 'Palette', radio: 'palette' },
-  { id: 'TB5', layer: 'B', name: 'Mono', group: 'Palette', radio: 'palette' },
-  { id: 'TB6', layer: 'B', name: 'Rainbow', group: 'Palette', radio: 'palette' },
-  { id: 'TB7', layer: 'B', name: 'Neon', group: 'Palette', radio: 'palette' },
-  { id: 'TB8', layer: 'B', name: 'Pastel', group: 'Palette', radio: 'palette' },
-  { id: 'TB9', layer: 'B', name: 'Chromatic Aberration', group: 'FX', default: false },
-  { id: 'TB10', layer: 'B', name: 'Scanlines', group: 'FX', default: false },
-  { id: 'TB11', layer: 'B', name: 'Glitch', group: 'FX', default: false },
-  { id: 'TB12', layer: 'B', name: 'Bloom', group: 'FX', default: false },
-  { id: 'TB13', layer: 'B', name: 'Mirror 4x', group: 'FX', default: false },
-  { id: 'TB14', layer: 'B', name: 'Pulse Sync', group: 'FX', default: false },
-  { id: 'TB15', layer: 'B', name: 'Auto Hue Cycle', group: 'FX', default: false },
-  { id: 'TB16', layer: 'B', name: 'Screen Shake', group: 'FX', default: false },
-];
-
-export const PALETTE_IDS = TOGGLE_PARAMS.filter(t => t.radio === 'palette').map(t => t.id);
+// Central runtime state + mapping/scene persistence. Control IDs encode
+// hardware layer (A/B) so Layer-A and Layer-B bindings are independent and
+// BOTH stay live at once (see README for why). Param/toggle *definitions*
+// live in scene modules (src/scenes/*.js); the Store just holds whichever
+// scene is active plus its values/toggles, and the MIDI mapping, which is
+// global and scene-independent.
+import { norm01, denorm } from './math.js';
+import { SCENES, DEFAULT_SCENE_ID, sceneById } from './scenes/index.js';
 
 const MAPPING_KEY = 'xtouch-sacred-geometry-mapping-v1';
-const TOGGLE_STATE_KEY = 'xtouch-sacred-geometry-toggles-v1';
-const VALUES_KEY = 'xtouch-sacred-geometry-values-v1';
-
-function norm01(p, v) {
-  return (v - p.min) / (p.max - p.min);
-}
-function denorm(p, t) {
-  let v = p.min + t * (p.max - p.min);
-  if (p.step) v = Math.round(v / p.step) * p.step;
-  return Math.min(p.max, Math.max(p.min, v));
-}
+const ACTIVE_SCENE_KEY = 'xtouch-active-scene-v1';
 
 class Store {
   constructor() {
-    this.values = {}; // controlId -> current real value
-    this.toggles = {}; // controlId -> boolean
     this.mapping = {}; // controlId -> {type:'cc'|'note'|'pitchbend', channel, number, mode}
     this.reverseIndex = {}; // "type:channel:number" -> controlId
     this.listeners = new Set();
     this.lastActivity = {}; // controlId -> timestamp, for UI flash
 
-    for (const p of CONTINUOUS_PARAMS) this.values[p.id] = p.default;
-    this.values[FADER_PARAM.id] = FADER_PARAM.default;
-    for (const t of TOGGLE_PARAMS) this.toggles[t.id] = !!t.default;
-
+    this.scene = sceneById(this._loadActiveSceneId());
+    this.sceneId = this.scene.id;
+    this.values = {}; // controlId -> current real value
+    this.toggles = {}; // controlId -> boolean
+    this._resetValuesAndTogglesToDefaults();
     this._loadValues();
     this._loadToggles();
     this._loadMapping();
   }
 
+  // ---- scene ----
+
+  continuousParams() { return this.scene.continuousParams; }
+  faderParam() { return this.scene.faderParam; }
+  toggleParams() { return this.scene.toggleParams; }
+
   allParams() {
-    return [...CONTINUOUS_PARAMS, FADER_PARAM];
+    return [...this.continuousParams(), this.faderParam()];
   }
 
   paramById(id) {
@@ -104,7 +42,32 @@ class Store {
   }
 
   toggleDefById(id) {
-    return TOGGLE_PARAMS.find(t => t.id === id);
+    return this.toggleParams().find(t => t.id === id);
+  }
+
+  listScenes() {
+    return SCENES;
+  }
+
+  setScene(id) {
+    const next = sceneById(id);
+    if (!next || next.id === this.sceneId) return;
+    this._flushValues();
+    this.scene = next;
+    this.sceneId = next.id;
+    this._resetValuesAndTogglesToDefaults();
+    this._loadValues();
+    this._loadToggles();
+    this._saveActiveSceneId();
+    this._emit({ type: 'scene', id: next.id });
+  }
+
+  _resetValuesAndTogglesToDefaults() {
+    this.values = {};
+    this.toggles = {};
+    for (const p of this.continuousParams()) this.values[p.id] = p.default;
+    this.values[this.faderParam().id] = this.faderParam().default;
+    for (const t of this.toggleParams()) this.toggles[t.id] = !!t.default;
   }
 
   subscribe(fn) {
@@ -145,7 +108,7 @@ class Store {
     // of them, not just the one explicitly pressed.
     const changed = [];
     if (def.radio) {
-      for (const t of TOGGLE_PARAMS) {
+      for (const t of this.toggleParams()) {
         if (t.radio !== def.radio) continue;
         const next = (t.id === id);
         if (this.toggles[t.id] !== next) changed.push(t.id);
@@ -175,11 +138,15 @@ class Store {
     }
   }
 
-  activePalette() {
-    return PALETTE_IDS.find(id => this.toggles[id]) || PALETTE_IDS[0];
+  // Returns the currently-active member id of a radio group (e.g. 'palette'),
+  // falling back to the group's first member if somehow none are active.
+  activeRadioMember(radioGroup) {
+    const group = this.toggleParams().filter(t => t.radio === radioGroup);
+    const active = group.find(t => this.toggles[t.id]);
+    return active ? active.id : (group[0] && group[0].id);
   }
 
-  // ---- mapping ----
+  // ---- mapping (global, scene-independent) ----
 
   keyFor(msg) {
     return `${msg.type}:${msg.channel}:${msg.number}`;
@@ -214,17 +181,14 @@ class Store {
     // (Layer A = MIDI channel 1, Layer B = MIDI channel 2; encoders CC1-8,
     // fader CC9, button rows notes 0-15 per layer). Verify with the MIDI
     // monitor and re-Learn anything that doesn't respond correctly -
-    // X-Touch Editor configs vary.
-    const encA = CONTINUOUS_PARAMS.filter(p => p.layer === 'A');
-    const encB = CONTINUOUS_PARAMS.filter(p => p.layer === 'B');
-    encA.forEach((p, i) => this.bind(p.id, { type: 'cc', channel: 1, number: i + 1 }, 'absolute'));
-    encB.forEach((p, i) => this.bind(p.id, { type: 'cc', channel: 2, number: i + 1 }, 'absolute'));
-    this.bind(FADER_PARAM.id, { type: 'cc', channel: 1, number: 9 }, 'absolute');
-
-    const tA = TOGGLE_PARAMS.filter(t => t.layer === 'A');
-    const tB = TOGGLE_PARAMS.filter(t => t.layer === 'B');
-    tA.forEach((t, i) => this.bind(t.id, { type: 'note', channel: 1, number: i }, 'absolute'));
-    tB.forEach((t, i) => this.bind(t.id, { type: 'note', channel: 2, number: i }, 'absolute'));
+    // X-Touch Editor configs vary. This control-ID shape (A1-8/B1-8/FADER/
+    // TA1-16/TB1-16) is fixed across every scene, so the guess doesn't need
+    // to look at the active scene's param list.
+    for (let i = 0; i < 8; i++) this.bind(`A${i + 1}`, { type: 'cc', channel: 1, number: i + 1 }, 'absolute');
+    for (let i = 0; i < 8; i++) this.bind(`B${i + 1}`, { type: 'cc', channel: 2, number: i + 1 }, 'absolute');
+    this.bind('FADER', { type: 'cc', channel: 1, number: 9 }, 'absolute');
+    for (let i = 0; i < 16; i++) this.bind(`TA${i + 1}`, { type: 'note', channel: 1, number: i }, 'absolute');
+    for (let i = 0; i < 16; i++) this.bind(`TB${i + 1}`, { type: 'note', channel: 2, number: i }, 'absolute');
     this._emit({ type: 'mapping-bulk' });
   }
 
@@ -248,12 +212,21 @@ class Store {
       }
     } catch {}
   }
+
+  // ---- per-scene persistence ----
+  // Sacred Geometry keeps its id ('sacred-geometry') specifically so these
+  // keys stay byte-identical to the original, scene-less storage keys -
+  // existing users' saved toggles/values keep loading unchanged.
+
+  _valuesKey() { return `xtouch-${this.sceneId}-values-v1`; }
+  _togglesKey() { return `xtouch-${this.sceneId}-toggles-v1`; }
+
   _saveToggles() {
-    try { localStorage.setItem(TOGGLE_STATE_KEY, JSON.stringify(this.toggles)); } catch {}
+    try { localStorage.setItem(this._togglesKey(), JSON.stringify(this.toggles)); } catch {}
   }
   _loadToggles() {
     try {
-      const raw = localStorage.getItem(TOGGLE_STATE_KEY);
+      const raw = localStorage.getItem(this._togglesKey());
       if (!raw) return;
       Object.assign(this.toggles, JSON.parse(raw));
     } catch {}
@@ -267,11 +240,11 @@ class Store {
   }
   _flushValues() {
     clearTimeout(this._valuesSaveTimer);
-    try { localStorage.setItem(VALUES_KEY, JSON.stringify(this.values)); } catch {}
+    try { localStorage.setItem(this._valuesKey(), JSON.stringify(this.values)); } catch {}
   }
   _loadValues() {
     try {
-      const raw = localStorage.getItem(VALUES_KEY);
+      const raw = localStorage.getItem(this._valuesKey());
       if (!raw) return;
       const saved = JSON.parse(raw);
       for (const p of this.allParams()) {
@@ -279,6 +252,17 @@ class Store {
         this.values[p.id] = Math.min(p.max, Math.max(p.min, saved[p.id]));
       }
     } catch {}
+  }
+
+  _loadActiveSceneId() {
+    try {
+      return localStorage.getItem(ACTIVE_SCENE_KEY) || DEFAULT_SCENE_ID;
+    } catch {
+      return DEFAULT_SCENE_ID;
+    }
+  }
+  _saveActiveSceneId() {
+    try { localStorage.setItem(ACTIVE_SCENE_KEY, this.sceneId); } catch {}
   }
 }
 

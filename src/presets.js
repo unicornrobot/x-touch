@@ -3,7 +3,7 @@
 // cutting toggles at each step). Independent of MIDI mapping - a preset
 // captures what the visualization looks like, not which physical knob
 // drives what.
-import { store, TOGGLE_PARAMS } from './state.js';
+import { store } from './state.js';
 
 const PRESETS_KEY = 'xtouch-sacred-geometry-presets-v1';
 const PLAYLISTS_KEY = 'xtouch-sacred-geometry-playlists-v1';
@@ -45,11 +45,11 @@ class PresetStore {
     const values = {};
     for (const p of store.allParams()) values[p.id] = store.values[p.id];
     const toggles = {};
-    for (const t of TOGGLE_PARAMS) {
+    for (const t of store.toggleParams()) {
       if (t.momentary) continue;
       toggles[t.id] = !!store.toggles[t.id];
     }
-    return { values, toggles };
+    return { sceneId: store.sceneId, values, toggles };
   }
 
   _applyTogglesInstant(toggles) {
@@ -106,6 +106,10 @@ class PresetStore {
   loadPreset(id) {
     const preset = this.presets.find((p) => p.id === id);
     if (!preset) return;
+    // Presets saved before scenes existed have no sceneId - they were all
+    // captured against the (only, at the time) sacred-geometry scene.
+    const sceneId = preset.snapshot.sceneId || 'sacred-geometry';
+    if (sceneId !== store.sceneId) store.setScene(sceneId);
     this._applyTogglesInstant(preset.snapshot.toggles);
     for (const [pid, value] of Object.entries(preset.snapshot.values || {})) {
       if (store.paramById(pid)) store.setValue(pid, value);
@@ -215,9 +219,21 @@ class PresetStore {
     const preset = this.presets.find((p) => p.id === step.presetId);
     if (!preset) { this._advance(gen, (attempt || 0) + 1); return; }
 
+    const sceneId = preset.snapshot.sceneId || 'sacred-geometry';
+    const switchingScene = sceneId !== store.sceneId;
+    if (switchingScene) store.setScene(sceneId);
+
     this._applyTogglesInstant(preset.snapshot.toggles);
-    const fromValues = { ...store.values };
-    this._tween(fromValues, preset.snapshot.values, gen);
+    if (switchingScene) {
+      // Interpolating between two scenes' differently-meaning params makes
+      // no sense - hard-cut the values instead of tweening across the cut.
+      for (const [pid, value] of Object.entries(preset.snapshot.values || {})) {
+        if (store.paramById(pid)) store.setValue(pid, value);
+      }
+    } else {
+      const fromValues = { ...store.values };
+      this._tween(fromValues, preset.snapshot.values, gen);
+    }
 
     this._emit({ type: 'playback-step', playlistId: pl.id, stepIndex: this.playback.stepIndex, preset });
 
