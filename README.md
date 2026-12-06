@@ -1,0 +1,94 @@
+# X-Touch Mini — Sacred Geometry
+
+A browser-based visual instrument: your Behringer X-Touch Mini drives a
+live sacred-geometry generator (Flower of Life, Metatron's Cube, Yantra
+triangles, golden spiral, particle field) via the Web MIDI API. No build
+step, no install — it's plain HTML/CSS/JS.
+
+## Running it
+
+Web MIDI requires `http://` or `https://`, not `file://`. Use **Chrome**
+— confirmed working with a real X-Touch Mini on Windows. Firefox ships a
+Web MIDI implementation too, but in practice it did not deliver any
+messages from this device even once Chrome worked fine, so treat it as
+unsupported for now; Safari has no Web MIDI support at all.
+
+**Windows also needs Behringer's official X-Touch Mini driver installed**
+(from Behringer's support page for this product) — without it, Windows
+shows the device as a named MIDI port but no data actually comes through,
+which looks identical to a connection failure.
+
+```
+python -m http.server 8080
+```
+
+or `npx serve .`, then open `http://localhost:8080/` in Chrome and allow
+the MIDI permission prompt. Plug in the X-Touch Mini first.
+
+## Why "MIDI Learn" instead of a fixed mapping
+
+The exact CC/note numbers the X-Touch Mini sends depend on how it's
+configured (Standard vs MC mode, encoders set to absolute vs relative in
+X-Touch Editor) — a hardcoded mapping could easily be wrong for your unit.
+Instead:
+
+1. Open the **MIDI Monitor** tab to watch raw incoming messages.
+2. Click **Learn** next to any control in the Layer A / Layer B tabs, then
+   move/press the physical control — it binds instantly.
+3. If a knob jumps or runs away instead of tracking smoothly, your encoder
+   is likely in *relative* mode — click the `abs`/`rel` button next to it.
+
+Mappings persist in `localStorage`. **Default Mapping** fills in a
+best-effort guess for a factory-standard-mode unit (channel 1 = Layer A,
+channel 2 = Layer B, encoders → CC1-8, fader → CC9, buttons → notes 0-15)
+— treat it as a starting point to verify, not a guarantee.
+
+No hardware handy? Press **V** (or the "Virtual Controller" button) for an
+on-screen mock X-Touch Mini that drives the exact same code path.
+
+## Why Layer A and Layer B are both always "live"
+
+The hardware's Layer button just switches *which MIDI channel* everything
+transmits on — it doesn't tell the computer which layer is active. So
+rather than trying to track a hardware mode we can't directly observe,
+each control is learned independently per layer: turning knob 1 while the
+device shows Layer A binds to control `A1`; pressing Layer and turning the
+same physical knob 1 binds to a separate control `B1`. Both stay bound
+and both affect the visualization simultaneously — the Layer button just
+lets 8 physical knobs reach 16 parameters.
+
+- **Layer A (8 encoders + 16 buttons) → Form.** Rotation speed, petal/ring
+  symmetry, scale, line width, recursion depth, organic distortion, pulse
+  speed; buttons toggle which geometric layers are drawn (Flower of Life,
+  Seed of Life, Metatron's Cube, Yantra triangles, Vesica Piscis, outer
+  polygon/star, golden spiral, particle field) plus structural FX
+  (kaleidoscope mirror, symmetry doubling, invert, freeze, reverse,
+  background grid, strobe, reset).
+- **Layer B (8 encoders + 16 buttons) → Color / Energy.** Hue, hue
+  spread, saturation, brightness, glow, trails, fill opacity, vignette;
+  buttons 1-8 pick one of 8 color palettes (Sacred Gold, Cosmic Violet,
+  Ocean, Fire, Mono, Rainbow, Neon, Pastel), buttons 9-16 toggle post FX
+  (chromatic aberration, scanlines, glitch, bloom, mirror-4x, pulse-sync,
+  auto hue cycle, screen shake).
+- **Fader → Master Zoom**, independent of layer.
+
+Encoder push-clicks and LED feedback are sent back to the hardware when a
+MIDI output is selected. **Confirmed on real hardware: encoder ring
+feedback works; button LED feedback does not** — in Standard mode the
+X-Touch Mini's buttons appear to be input-only. Host-controlled button
+LEDs are a Mackie Control (MC) protocol feature (DAWs use them to mirror
+mute/solo/record state); switching the device to MC mode to get that
+would mean an entirely different message scheme for everything else
+(encoder addressing, channel-strip-specific button assignments, no
+generic Learn equivalent), so this app intentionally stays in
+Standard-mode territory and treats the on-screen panel as the visual
+source of truth for toggle state instead.
+
+## Files
+
+- `index.html`, `style.css` — layout/theme
+- `src/state.js` — parameter definitions, live values, mapping persistence
+- `src/midi.js` — Web MIDI I/O, parsing, Learn, LED feedback
+- `src/mock-controller.js` — on-screen virtual controller (testing/no-hardware fallback)
+- `src/geometry.js` — the canvas renderer
+- `src/ui.js`, `src/app.js` — panel wiring, animation loop

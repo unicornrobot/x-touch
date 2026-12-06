@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>X-Touch Mini — Sacred Geometry</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <canvas id="viz"></canvas>
+  <div id="hud"></div>
+
+  <header id="topbar">
+    <h1>X-Touch Mini <span>Sacred Geometry</span></h1>
+  </header>
+
+  <aside id="panel">
+    <div class="panel-tabs">
+      <button class="tab active" data-tab="A">Layer A · Form</button>
+      <button class="tab" data-tab="B">Layer B · Color</button>
+      <button class="tab" data-tab="log">MIDI Monitor</button>
+      <button class="tab" data-tab="presets">Presets</button>
+      <button class="tab" data-tab="settings">Settings</button>
+    </div>
+
+    <div id="tab-A" class="tab-content active">
+      <div class="group-label">Fader (Master)</div>
+      <div id="fader-row"></div>
+      <div id="rows-A-enc"></div>
+      <div id="rows-A-tog"></div>
+    </div>
+
+    <div id="tab-B" class="tab-content">
+      <div id="rows-B-enc"></div>
+      <div id="rows-B-tog"></div>
+    </div>
+
+    <div id="tab-log" class="tab-content">
+      <p class="hint">Raw incoming MIDI messages. Use this to find the channel / CC / note numbers your X-Touch Mini actually sends, then click "Learn" on any control in the Layer A / Layer B tabs.</p>
+      <div id="midi-log"></div>
+    </div>
+
+    <div id="tab-presets" class="tab-content">
+      <p class="hint">Save the current look as a preset, then string presets into a playlist that auto-advances and morphs between them.</p>
+
+      <div class="group-label">Save Current Look</div>
+      <div class="preset-save-row">
+        <input id="preset-name-input" type="text" placeholder="Preset name…" maxlength="40" />
+        <button id="btn-save-preset">Save</button>
+      </div>
+      <div id="preset-list"></div>
+
+      <div class="group-label">Playlists</div>
+      <div class="preset-save-row">
+        <input id="playlist-name-input" type="text" placeholder="Playlist name…" maxlength="40" />
+        <button id="btn-new-playlist">New</button>
+      </div>
+      <div id="playlist-list"></div>
+    </div>
+
+    <div id="tab-settings" class="tab-content">
+      <div class="group-label">MIDI Device</div>
+      <div class="settings-field">
+        <label for="midi-in">In</label>
+        <select id="midi-in"><option>— none —</option></select>
+      </div>
+      <div class="settings-field">
+        <label for="midi-out">Out</label>
+        <select id="midi-out"><option>— none —</option></select>
+      </div>
+      <div id="midi-status" class="status-dot settings-status">initializing…</div>
+
+      <div class="group-label">Mapping</div>
+      <div class="settings-btn-row">
+        <button id="btn-default-map">Default Mapping</button>
+        <button id="btn-clear-map">Clear Mappings</button>
+      </div>
+
+      <div class="group-label">View</div>
+      <div class="settings-btn-row">
+        <button id="btn-toggle-mock">Virtual Controller (V)</button>
+        <button id="btn-toggle-panel">Hide Panel (H)</button>
+      </div>
+      <p class="hint">Panel hidden and need it back? Press <strong>H</strong> — there's no on-screen button for that once it's out of view.</p>
+    </div>
+  </aside>
+
+  <div id="mock-root" class="mock-root hidden"></div>
+
+  <script type="module" src="src/app.js"></script>
+</body>
+</html>
