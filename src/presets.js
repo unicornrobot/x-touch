@@ -23,7 +23,8 @@ class PresetStore {
     this.presets = []; // [{id, name, createdAt, snapshot: {values, toggles}}]
     this.playlists = []; // [{id, name, steps: [{presetId, duration}]}]
     this.listeners = new Set();
-    this.playback = null; // {playlistId, stepIndex} - runtime only, not persisted
+    this.playback = null; // {playlistId, stepIndex, paused} - runtime only, not persisted
+    this._lastPlaylistId = null; // runtime only, for the Space-bar play/pause shortcut
     this._playGen = 0;
     this._stepTimer = null;
     this._tweenRaf = null;
@@ -180,8 +181,9 @@ class PresetStore {
   play(playlistId) {
     const pl = this.playlists.find((p) => p.id === playlistId);
     if (!pl || !pl.steps.length) return;
+    this._lastPlaylistId = playlistId;
     this._playGen++;
-    this.playback = { playlistId, stepIndex: -1 };
+    this.playback = { playlistId, stepIndex: -1, paused: false };
     this._advance(this._playGen, 0);
   }
 
@@ -191,6 +193,41 @@ class PresetStore {
     if (this._tweenRaf) cancelAnimationFrame(this._tweenRaf);
     this.playback = null;
     this._emit({ type: 'playback-stopped' });
+  }
+
+  // Freezes the current step in place (timers cleared, playback state kept)
+  // rather than fully stopping, so resume() can pick back up where it left
+  // off instead of restarting the playlist.
+  pause() {
+    if (!this.playback || this.playback.paused) return;
+    clearTimeout(this._stepTimer);
+    if (this._tweenRaf) cancelAnimationFrame(this._tweenRaf);
+    const elapsed = Date.now() - (this.playback.stepStartedAt || Date.now());
+    this.playback.remainingMs = Math.max(250, (this.playback.stepDurationMs || DEFAULT_STEP_SECONDS * 1000) - elapsed);
+    this.playback.paused = true;
+    this._emit({ type: 'playback-paused' });
+  }
+
+  resume() {
+    if (!this.playback || !this.playback.paused) return;
+    this.playback.paused = false;
+    const durationMs = this.playback.remainingMs || DEFAULT_STEP_SECONDS * 1000;
+    this.playback.stepStartedAt = Date.now();
+    this.playback.stepDurationMs = durationMs;
+    clearTimeout(this._stepTimer);
+    const gen = this._playGen;
+    this._stepTimer = setTimeout(() => this._advance(gen, 0), durationMs);
+    this._emit({ type: 'playback-resumed' });
+  }
+
+  // Space-bar convenience: pause if playing, resume if paused, or start
+  // something sensible (the last playlist played, or the only one that
+  // exists) if nothing is loaded at all.
+  togglePlayPause() {
+    if (this.playback && !this.playback.paused) { this.pause(); return; }
+    if (this.playback && this.playback.paused) { this.resume(); return; }
+    const id = this._lastPlaylistId || (this.playlists.length === 1 ? this.playlists[0].id : null);
+    if (id) this.play(id);
   }
 
   next() {
@@ -214,6 +251,9 @@ class PresetStore {
     if (!pl || !pl.steps.length) { this.stop(); return; }
     if (attempt > pl.steps.length) { this.stop(); return; } // every preset in the playlist is gone
 
+    // Any advance (initial play, a scheduled timeout, or a manual
+    // next/prev) means we're actively playing this step now.
+    this.playback.paused = false;
     this.playback.stepIndex = (this.playback.stepIndex + 1) % pl.steps.length;
     const step = pl.steps[this.playback.stepIndex];
     const preset = this.presets.find((p) => p.id === step.presetId);
@@ -239,6 +279,8 @@ class PresetStore {
 
     clearTimeout(this._stepTimer);
     const durationMs = Math.max(1000, (step.duration || DEFAULT_STEP_SECONDS) * 1000);
+    this.playback.stepStartedAt = Date.now();
+    this.playback.stepDurationMs = durationMs;
     this._stepTimer = setTimeout(() => this._advance(gen, 0), durationMs);
   }
 

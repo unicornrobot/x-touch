@@ -379,19 +379,23 @@ function buildPlaylistRow(playlist) {
   const row = document.createElement('div');
   row.className = 'row playlist-row';
   const playing = presetStore.playback?.playlistId === playlist.id;
+  const paused = playing && presetStore.playback.paused;
   const expanded = expandedPlaylistIds.has(playlist.id);
   const n = playlist.steps.length;
   row.innerHTML = `
     <div class="row-head">
       <span class="row-name">${escapeHtml(playlist.name)} <span class="muted">(${n} step${n === 1 ? '' : 's'})</span></span>
-      <button class="mini-btn play-btn" ${n ? '' : 'disabled'}>${playing ? '⏹ Stop' : '▶ Play'}</button>
+      <button class="mini-btn play-btn" ${n ? '' : 'disabled'}>${!playing ? '▶ Play' : (paused ? '▶ Resume' : '⏸ Pause')}</button>
+      <button class="mini-btn stop-btn" ${playing ? '' : 'disabled'} title="Stop">⏹</button>
       <button class="mini-btn edit-btn">${expanded ? 'Hide' : 'Edit'}</button>
       <button class="mini-btn danger del-btn" title="Delete">✕</button>
     </div>`;
   row.querySelector('.play-btn').onclick = () => {
-    if (playing) presetStore.stop();
-    else presetStore.play(playlist.id);
+    if (!playing) presetStore.play(playlist.id);
+    else if (paused) presetStore.resume();
+    else presetStore.pause();
   };
+  row.querySelector('.stop-btn').onclick = () => presetStore.stop();
   row.querySelector('.edit-btn').onclick = () => {
     if (expanded) expandedPlaylistIds.delete(playlist.id);
     else expandedPlaylistIds.add(playlist.id);
@@ -406,7 +410,7 @@ function buildPlaylistRow(playlist) {
     const preset = presetStore.presets.find((p) => p.id === step?.presetId);
     const info = document.createElement('div');
     info.className = 'row-foot';
-    info.innerHTML = `<span>Now: ${preset ? escapeHtml(preset.name) : '—'} (step ${presetStore.playback.stepIndex + 1}/${n})</span>
+    info.innerHTML = `<span>Now: ${preset ? escapeHtml(preset.name) : '—'} (step ${presetStore.playback.stepIndex + 1}/${n})${paused ? ' · paused' : ''}</span>
       <button class="mini-btn prev-btn" style="margin-left:auto">⏮</button>
       <button class="mini-btn next-btn">⏭</button>`;
     info.querySelector('.prev-btn').onclick = () => presetStore.prev();
@@ -458,7 +462,7 @@ export function buildPresetsTab() {
   plNameInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') doCreate(); });
 
   presetStore.subscribe((evt) => {
-    if (['presets-changed', 'playlists-changed', 'playback-step', 'playback-stopped'].includes(evt.type)) {
+    if (['presets-changed', 'playlists-changed', 'playback-step', 'playback-stopped', 'playback-paused', 'playback-resumed'].includes(evt.type)) {
       renderPresetsTab();
     }
   });
@@ -483,5 +487,20 @@ export function setupKeyboardShortcuts() {
     if (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT') return;
     if (e.key === 'h' || e.key === 'H') togglePanel();
     if (e.key === 'v' || e.key === 'V') toggleMock();
+
+    // Playlist transport: Space play/pauses, arrows step prev/next. Skip
+    // when a button has focus so Space still activates it normally instead
+    // of double-firing (native keyup-click plus our own handler).
+    if (e.target.tagName === 'BUTTON' || e.target.tagName === 'TEXTAREA') return;
+    if (e.code === 'Space') {
+      e.preventDefault();
+      presetStore.togglePlayPause();
+    } else if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      presetStore.next();
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      presetStore.prev();
+    }
   });
 }
