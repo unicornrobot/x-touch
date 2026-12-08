@@ -9,8 +9,9 @@
 // src/scenes/<id>.js following that shape and add it to SCENES below.
 import { scene as sacredGeometry } from './sacred-geometry.js';
 import { scene as tree } from './tree.js';
+import { scene as fractal } from './fractal.js';
 
-export const SCENES = [sacredGeometry, tree];
+export const SCENES = [sacredGeometry, tree, fractal];
 export const DEFAULT_SCENE_ID = sacredGeometry.id;
 
 export function sceneById(id) {

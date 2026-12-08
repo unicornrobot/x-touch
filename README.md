@@ -1,13 +1,14 @@
 # X-Touch Mini — Visualizer
 
 A browser-based visual instrument: your Behringer X-Touch Mini drives a
-live generative visualization via the Web MIDI API. The app ships two
+live generative visualization via the Web MIDI API. The app ships three
 scenes today — **Sacred Geometry** (Flower of Life, Metatron's Cube,
-Yantra triangles, golden spiral, particle field) and **Tree** (a
-procedural branching tree with seasons, weather and wildlife) — switchable
-from the **Scene** dropdown in the top bar, with more scenes straightforward
-to add (see "Scenes" below). No build step, no install — it's plain
-HTML/CSS/JS.
+Yantra triangles, golden spiral, particle field), **Tree** (a procedural
+branching tree with seasons, weather and wildlife), and **Fractal
+Explorer** (a live Mandelbrot/Julia renderer with Burning Ship/Tricorn
+variants and multiple coloring algorithms) — switchable from the **Scene**
+dropdown in the top bar, with more scenes straightforward to add (see
+"Scenes" below). No build step, no install — it's plain HTML/CSS/JS.
 
 ## Running it
 
@@ -117,6 +118,34 @@ This holds per scene (each scene defines its own 49 control meanings); for
   Monochrome, Fantasy), buttons 9-16 are the same post FX as above.
 - **Fader → Master Zoom.**
 
+...and for **Fractal Explorer**:
+
+- **Layer A → Form.** Auto-zoom speed, iteration count, exponent (power
+  2-6, continuous — morphs smoothly into "multibrot" shapes), Julia blend
+  (0 = Mandelbrot, 1 = Julia, anywhere between continuously morphs the
+  two), pan drift speed X/Y, Julia seed (real/imaginary); buttons pick a
+  coloring algorithm (smooth/renormalized coloring, orbit-trap coloring,
+  Burning Ship variant, Tricorn/Mandelbar variant, crosshair, edge glow,
+  color-by-escape-angle, stripe-average shading) plus FX (mirror
+  horizontally/vertically, invert, freeze, reverse zoom, axis gridlines,
+  strobe, reset view).
+- **Layer B → Color**, same shape as the others except B7 is "Band Width"
+  (iteration-to-color band repeat rate) instead of Fill Opacity, which
+  doesn't apply to a full-raster scene; buttons 1-8 pick a coloring palette
+  (Classic, Fire, Electric, Grayscale, Psychedelic, Ocean, Candy, Inferno),
+  buttons 9-16 are the same post FX as above.
+- **Fader → Master Zoom** — here it's literal: it directly zooms the view.
+
+Fractal Explorer is a CPU raster renderer (no WebGL), so it computes at a
+reduced internal resolution and scales up rather than iterating every
+screen pixel at full res — full-res per-pixel escape-time iteration in
+plain JS can't hold 60fps. The default exponent (2) uses a fast
+direct-multiplication inner loop with no transcendental calls per
+iteration; dialing in any other exponent falls back to a slower polar-form
+loop, and Orbit Trap/Stripe Shading add their own per-iteration cost — a
+deliberate quality/performance tradeoff, most noticeable at high iteration
+counts.
+
 Encoder push-clicks and LED feedback are sent back to the hardware when a
 MIDI output is selected. **Confirmed on real hardware: encoder ring
 feedback works; button LED feedback does not** — in Standard mode the
@@ -134,7 +163,7 @@ source of truth for toggle state instead.
 - `index.html`, `style.css` — layout/theme
 - `src/state.js` — live values/toggles, scene switching, mapping + persistence
 - `src/scenes/index.js` — scene registry
-- `src/scenes/sacred-geometry.js`, `src/scenes/tree.js` — the scenes themselves (param/toggle definitions + rendering)
+- `src/scenes/sacred-geometry.js`, `src/scenes/tree.js`, `src/scenes/fractal.js` — the scenes themselves (param/toggle definitions + rendering)
 - `src/post-fx.js` — shared post-processing FX toolkit used by every scene
 - `src/math.js` — shared param normalization math
 - `src/midi.js` — Web MIDI I/O, parsing, Learn, LED feedback

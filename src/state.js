@@ -70,6 +70,17 @@ class Store {
     for (const t of this.toggleParams()) this.toggles[t.id] = !!t.default;
   }
 
+  // Resets every control of the ACTIVE scene back to its default value/
+  // state (not the MIDI mapping, which is independent of scene and of
+  // this). A single 'scene-reset' event covers it, rather than one
+  // 'value'/'toggle' event per control, since every control changes at once.
+  resetSceneToDefaults() {
+    this._resetValuesAndTogglesToDefaults();
+    this._flushValues();
+    this._saveToggles();
+    this._emit({ type: 'scene-reset' });
+  }
+
   subscribe(fn) {
     this.listeners.add(fn);
     return () => this.listeners.delete(fn);

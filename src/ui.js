@@ -181,7 +181,7 @@ export function buildPanel() {
         rowRegistry.get(evt.id)?.flash();
       } else if (evt.type === 'momentary') {
         rowRegistry.get(evt.id)?.flash();
-      } else if (evt.type === 'mapping' || evt.type === 'mapping-bulk') {
+      } else if (evt.type === 'mapping' || evt.type === 'mapping-bulk' || evt.type === 'scene-reset') {
         for (const r of rowRegistry.values()) r.refresh();
       } else if (evt.type === 'scene') {
         buildPanel();
@@ -255,6 +255,17 @@ export function buildSettingsTab() {
   document.getElementById('btn-clear-map').onclick = () => {
     if (confirm('Clear all MIDI mappings?')) store.clearAllMappings();
   };
+
+  const resetSceneBtn = document.getElementById('btn-reset-scene');
+  const refreshResetSceneLabel = () => { resetSceneBtn.textContent = `Reset "${store.scene.name}" to Defaults`; };
+  refreshResetSceneLabel();
+  store.subscribe((evt) => { if (evt.type === 'scene') refreshResetSceneLabel(); });
+  resetSceneBtn.onclick = () => {
+    if (confirm(`Reset every control in "${store.scene.name}" back to its default value? (MIDI mapping is untouched.)`)) {
+      store.resetSceneToDefaults();
+    }
+  };
+
   document.getElementById('btn-toggle-panel').onclick = togglePanel;
   document.getElementById('btn-toggle-mock').onclick = toggleMock;
 
@@ -487,6 +498,12 @@ export function setupKeyboardShortcuts() {
     if (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT') return;
     if (e.key === 'h' || e.key === 'H') togglePanel();
     if (e.key === 'v' || e.key === 'V') toggleMock();
+    // Quick "get me unstuck" recovery (e.g. Fractal Explorer zoomed/panned
+    // into a featureless area) - fires whatever the active scene's own
+    // TA16 "reset" button does, without needing to open the panel at all.
+    if ((e.key === 'r' || e.key === 'R') && store.toggleDefById('TA16')?.momentary) {
+      store.pressToggle('TA16');
+    }
 
     // Playlist transport: Space play/pauses, arrows step prev/next. Skip
     // when a button has focus so Space still activates it normally instead

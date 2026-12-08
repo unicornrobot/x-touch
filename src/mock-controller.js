@@ -59,7 +59,7 @@ export function mountMockController(root) {
   root.appendChild(buildLayerSwitch());
 
   store.subscribe((evt) => {
-    if (evt.type === 'value' || evt.type === 'toggle' || evt.type === 'scene') refreshAll();
+    if (evt.type === 'value' || evt.type === 'toggle' || evt.type === 'scene' || evt.type === 'scene-reset') refreshAll();
   });
 
   // Follow the hardware's inferred current layer (see midi.js:
